@@ -1,0 +1,25 @@
+{
+  // wolverine SDK 的头文件不在系统路径里，装在 $WLSIM_ENV_DIR/include 下。
+  // 首选让 IntelliSense 直接读 CMake 生成的 compile_commands.json（编译参数与真实
+  // 编译完全一致）；build 目录名由 conan 的 build_folder_vars 决定，形如 <distro>-release。
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/build/${env:WLSIM_ENV_KEY}-release/compile_commands.json",
+
+  // 兜底：compile_commands.json 还没生成、或文件尚未加入 CMake 构建时用这份 include 路径。
+  // 三个 include 根 + FMT_HEADER_ONLY 与真实编译命令里的 -isystem/-D 保持一致。
+  "C_Cpp.default.includePath": [
+    "${env:WLSIM_ENV_DIR}/include",
+    "${env:WLSIM_ENV_DIR}/include/wolverine",
+    "${env:WLSIM_ENV_DIR}/include/wolverine/fmt",
+    "${workspaceFolder}"
+  ],
+  "C_Cpp.default.defines": [
+    "FMT_HEADER_ONLY=1"
+  ],
+  "C_Cpp.default.cppStandard": "gnu++20",
+  "C_Cpp.default.cStandard": "gnu17",
+  "C_Cpp.default.compilerPath": "/usr/bin/g++",
+  "C_Cpp.default.intelliSenseMode": "linux-gcc-x64",
+
+  "cmake.buildDirectory": "${workspaceFolder}/build/${env:WLSIM_ENV_KEY}-release",
+  "cmake.configureOnOpen": false
+}

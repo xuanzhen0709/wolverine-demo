@@ -1,0 +1,29 @@
+env: {
+  nas_dir: /mnt/zxuan/nas-3
+}
+start: 20260731
+end: 20260731
+refdata: {}
+
+marketdata:
+  - module: cs-snapshot
+    symbols:
+      - stocks_norm_v3.CHN
+    config:
+      fields:
+        - ap
+        - bp
+      levels: 1
+    client:
+      - mid
+
+signal:
+  name: mid
+  module: stats.mid
+  output:
+    module: csv
+    config:
+      output_dir: output
+  config:
+    targets:
+      - dynamic:stocks_norm_v3.CHN

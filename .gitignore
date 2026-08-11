@@ -63,3 +63,7 @@ _deps
 /output
 /thirdparty/Eigen
 /demo/zhenhu
+/label
+/claude
+/codex
+/tmp
