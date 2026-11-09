@@ -11,12 +11,12 @@ import pandas as pd
 from sqlalchemy import create_engine
 
 from neutralize import CACHE   # 缓存目录与使用侧共用一处定义
+from utils import SW_INDUSTRY_SWITCH_DATE
 
 DSN = "mssql+pymssql://public_data:public_data@dbs.cfi/JYDB"
 FACTOR_ROOT = "output/mid"          # 只用来取日期表，任一因子目录均可
 
 SW_OLD, SW_NEW = 24, 38             # 申万2014版 / 申万(新)
-SWITCH = 20211213                   # 申万2021版发布日，此日起切到 Standard=38
 MARKET = {83: "SH", 90: "SZ"}
 
 
@@ -57,8 +57,9 @@ def main():
 
     ind_mat = np.zeros((len(dates), len(symbols)), dtype=np.int32)
     for std in (SW_OLD, SW_NEW):
-        # 2021-12-13 之前用申万2014版，之后用申万(新)；两段各自 point-in-time
-        rows = np.flatnonzero(dates < SWITCH) if std == SW_OLD else np.flatnonzero(dates >= SWITCH)
+        # 遵循项目统一切换日；各版本内部再按历史有效区间取分类。
+        rows = (np.flatnonzero(dates < SW_INDUSTRY_SWITCH_DATE) if std == SW_OLD
+                else np.flatnonzero(dates >= SW_INDUSTRY_SWITCH_DATE))
         g = ind[ind.Standard == std]
         start, end, code, col = g.start.values, g.end.values, g.code.values, g.col.values
         for r in rows:

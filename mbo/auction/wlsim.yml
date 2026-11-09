@@ -1,0 +1,22 @@
+env:
+  nas_dir: /mnt/zxuan/nas-3
+start: 20260828
+end: 20260828
+refdata: {}
+
+marketdata:
+  - module: cs-mbo
+    symbols:
+      - stocks_norm_v3.CHN
+    config:
+      freq: 3s
+    client:
+      - auction
+
+signal:
+  name: auction
+  module: mbo.auction
+  config:
+    targets:
+      - dynamic:stocks_norm_v3.CHN
+    output_dir: output/feature/auction

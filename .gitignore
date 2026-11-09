@@ -67,3 +67,10 @@ _deps
 /claude
 /codex
 /tmp
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
+# 本地数据库连接配置
+/.env

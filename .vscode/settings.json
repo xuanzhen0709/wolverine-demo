@@ -21,5 +21,11 @@
   "C_Cpp.default.intelliSenseMode": "linux-gcc-x64",
 
   "cmake.buildDirectory": "${workspaceFolder}/build/${env:WLSIM_ENV_KEY}-release",
-  "cmake.configureOnOpen": false
+  "cmake.configureOnOpen": false,
+
+  "python.envFile": "${workspaceFolder}/.env",
+  "terminal.integrated.env.linux": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "python.terminal.useEnvFile": true
 }

@@ -1,0 +1,22 @@
+env:
+  nas_dir: /mnt/zxuan/nas-3
+start: 20260127
+end: 20260127
+refdata: {}
+marketdata:
+  - module: cs-snapshot
+    symbols:
+      - stocks_norm_v3.CHN
+    config:
+      freq: 3s
+      fields: [last_price, volume, bp, ap, bv, av, bid_cnt, ask_cnt]
+      levels: 10
+    client:
+      - snapshot
+signal:
+  name: snapshot
+  module: feature.snapshot
+  config:
+    targets:
+      - dynamic:stocks_norm_v3.CHN
+    output_dir: /mnt/nas-intern/homes/zxuan/wolverine-demo/feature/snapshot
