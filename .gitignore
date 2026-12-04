@@ -64,9 +64,10 @@ _deps
 /thirdparty/Eigen
 /demo/zhenhu
 /label
-/claude
-/codex
+/codex*
+/claude*
 /tmp
+/factors*
 
 # Python bytecode caches
 __pycache__/
@@ -74,3 +75,6 @@ __pycache__/
 
 # 本地数据库连接配置
 /.env
+
+# Google Drive 同步断点（含上传会话地址）
+/.state

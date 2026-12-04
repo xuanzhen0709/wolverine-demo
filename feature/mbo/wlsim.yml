@@ -1,0 +1,26 @@
+env:
+  nas_dir: /mnt/zxuan/nas-3
+start: 20260127
+end: 20260127
+refdata: {}
+
+marketdata:
+  - module: cs-mbo
+    symbols:
+      - stocks_norm_v3.CHN
+    config:
+      freq: 3s
+    client:
+      - mbo
+
+signal:
+  name: mbo
+  module: feature.mbo
+  config:
+    targets:
+      - dynamic:stocks_norm_v3.CHN
+    output_dir: /home/zxuan/wolverine-demo/output/mbo
+    # Optional subset for quick runs, e.g. [000001.SZ, 600000.SH]; empty = all targets.
+    validation_symbols: []
+    # Optional per-stock reconstruction counters next to the parquet file.
+    diag_csv: false

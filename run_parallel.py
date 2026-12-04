@@ -223,11 +223,8 @@ def main():
     with open(args.config) as f:
         base_text = f.read()
 
-    signal_name, output_dir = parse_signal_output(base_text)
-    out_hint = os.path.join(args.workdir, output_dir,
-                            signal_name or "<signal>", "<date>") + "/"
-    if not signal_name:
-        out_hint += "   (未能解析 signal.name)"
+    _, output_dir = parse_signal_output(base_text)
+    out_hint = os.path.join(args.workdir, output_dir, "<date>")
 
     total = len(days)
     print(f"配置       : {args.config}")

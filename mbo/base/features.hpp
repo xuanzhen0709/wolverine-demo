@@ -28,28 +28,28 @@ inline constexpr int64_t auction_open = 53820 * second;
 inline constexpr int64_t market_close = 54000 * second;
 inline constexpr int64_t closing_frame = 54060 * second;
 inline constexpr int row_count = 241;
-inline constexpr int feature_count = 26;
+inline constexpr int feature_count = 21;
 
+// OHLC, VWAP and total volume/amount live in alphasim interval1m; only flows it lacks are kept.
+// The aggressive-trade block must stay last: auction rows blank it from BidTradeVol onward.
 enum Feature {
-    Open, High, Low, Close, Vwap,
-    TradeVol, TradeAmt, TradeCnt,
+    TradeCnt,
     BidOrderVol, BidOrderAmt, BidOrderCnt,
     AskOrderVol, AskOrderAmt, AskOrderCnt,
     BidCancelVol, BidCancelAmt, BidCancelCnt,
     AskCancelVol, AskCancelAmt, AskCancelCnt,
-    BidTradeVol, BidTradeAmt, BidTradeCnt,
-    AskTradeVol, AskTradeAmt, AskTradeCnt
+    BidTradeVol, BidTradeAmt, BidTradeCnt, BidTradeNum,
+    AskTradeVol, AskTradeAmt, AskTradeCnt, AskTradeNum
 };
 
 inline constexpr std::array<std::string_view, feature_count + 3> columns = {
-    "date", "secID", "timeTag", "open", "high", "low", "close", "vwap",
-    "trade_vol", "trade_amt", "trade_cnt",
+    "date", "secID", "timeTag", "trade_cnt",
     "bid_order_vol", "bid_order_amt", "bid_order_cnt",
     "ask_order_vol", "ask_order_amt", "ask_order_cnt",
     "bid_cancel_vol", "bid_cancel_amt", "bid_cancel_cnt",
     "ask_cancel_vol", "ask_cancel_amt", "ask_cancel_cnt",
-    "bid_trade_vol", "bid_trade_amt", "bid_trade_cnt",
-    "ask_trade_vol", "ask_trade_amt", "ask_trade_cnt"
+    "bid_trade_vol", "bid_trade_amt", "bid_trade_cnt", "bid_trade_num",
+    "ask_trade_vol", "ask_trade_amt", "ask_trade_cnt", "ask_trade_num"
 };
 
 // Rows 238/239 are NaN placeholders. The entire 15:01 frame belongs to row 240.
@@ -65,10 +65,9 @@ inline int window(int64_t t) {
     return -1;
 }
 
+// Rows are the 241 interval1m slots: 09:30, 09:31–11:30, 13:01–14:59, 15:00 (whole 15:01 frame).
 inline int time_tag(int row) {
-    if (row <= 120) return row * 20;
-    if (row < 240) return 2401 + (row - 120) * 20;
-    return 4821;
+    return row <= 120 ? row * 20 : 2401 + (row - 120) * 20;
 }
 
 inline int completed_row(int64_t frame_time) {
@@ -114,26 +113,6 @@ inline OrderValue order_value(double native_price, int64_t quantity,
 
 struct Bar {
     std::array<double, feature_count> values{};
-    bool has_trade = false;
-
-    Bar() {
-        std::fill_n(values.begin(), 5, nan);
-    }
-
-    // Called for every raw execution in original stream order, across frames.
-    // Aggressor deduplication affects counts only, never these price updates.
-    void execution(double price) {
-        if (!has_trade) {
-            values[Open] = price;
-            values[High] = price;
-            values[Low] = price;
-            has_trade = true;
-        } else {
-            values[High] = std::max(values[High], price);
-            values[Low] = std::min(values[Low], price);
-        }
-        values[Close] = price;
-    }
 
     void flow(int base, double price, int64_t qty, bool count = true) {
         flow_amount(base, price * qty, qty, count);
@@ -224,6 +203,8 @@ public:
         const auto *trade_side = CsMboUtils::get_fld<T::Side>(ev);
         const auto *trade_bidid = CsMboUtils::get_fld<T::BidId>(ev);
         const auto *trade_askid = CsMboUtils::get_fld<T::AskId>(ev);
+        // Stocks are independent: each iteration touches only its own state and bars.
+        #pragma omp parallel for schedule(dynamic, 32)
         for (size_t ins = 0; ins < instruments_; ++ins) {
             auto &state = states_[ins];
             const auto process = [&](int output_row, int part) {
@@ -284,15 +265,16 @@ public:
                     if (!included(trade_time[ins][j])) continue;
                     const double p = trade_price[ins][j];
                     const auto qty = trade_qty[ins][j];
-                    b.execution(p);
                     if (is_auction(output_row, ins)) {
-                        b.flow(TradeVol, p, qty);
+                        b.values[TradeCnt] += 1;
                     } else {
                         const bool bid = trade_side[ins][j] == Side::BID;
                         const uint64_t id = bid ? trade_bidid[ins][j] : trade_askid[ins][j];
                         const bool first = state.aggressors[bid ? 0 : 1].insert(id).second;
-                        b.flow(TradeVol, p, qty, first);
+                        b.values[TradeCnt] += first;
                         b.flow(bid ? BidTradeVol : AskTradeVol, p, qty, first);
+                        // Every raw execution record, without aggressor deduplication.
+                        b.values[bid ? BidTradeNum : AskTradeNum] += 1;
                     }
                     state.reduce(trade_bidid[ins][j], qty);
                     state.reduce(trade_askid[ins][j], qty);
@@ -314,10 +296,6 @@ public:
         if (row == 238 || row == 239) {
             values.fill(nan);
             return values;
-        }
-        values[Vwap] = values[TradeVol] > 0 ? values[TradeAmt] / values[TradeVol] : nan;
-        for (int col = Open; col <= Close; ++col) {
-            values[col] = std::round(values[col] * 1000.0) / 1000.0;
         }
         if (is_auction(row, ins)) {
             std::fill(values.begin() + BidTradeVol, values.end(), nan);

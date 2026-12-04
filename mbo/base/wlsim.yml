@@ -18,4 +18,4 @@ signal:
   config:
     targets:
       - dynamic:stocks_norm_v3.CHN
-    output_dir: /mnt/nas-intern/homes/zxuan/wolverine-demo/output/feature/base
+    output_dir: /home/zxuan/wolverine-demo/output/mbo
